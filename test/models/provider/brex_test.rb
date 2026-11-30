@@ -224,7 +224,7 @@ class Provider::BrexTest < ActiveSupport::TestCase
     assert_includes error.message, "exceeded 25 pages"
   end
 
-  test "sends posted_at_start as RFC3339 date time" do
+  test "sends posted_at_start as a UTC date time without a zone designator" do
     response = OpenStruct.new(
       code: 200,
       body: { items: [] }.to_json,
@@ -233,7 +233,7 @@ class Provider::BrexTest < ActiveSupport::TestCase
 
     Provider::Brex.expects(:get)
       .with(
-        "https://api.brex.com/v2/transactions/card/primary?posted_at_start=2026-01-02T00%3A00%3A00Z&limit=1000",
+        "https://api.brex.com/v2/transactions/card/primary?posted_at_start=2026-01-02T00%3A00%3A00&limit=1000",
         headers: {
           "Authorization" => "Bearer test_token",
           "Content-Type" => "application/json",
@@ -243,6 +243,14 @@ class Provider::BrexTest < ActiveSupport::TestCase
       .returns(response)
 
     Provider::Brex.new("test_token").get_primary_card_transactions(start_date: Date.new(2026, 1, 2))
+  end
+
+  test "converts a zoned posted_at_start to UTC" do
+    Provider::Brex.expects(:get)
+      .with(regexp_matches(/posted_at_start=2026-01-01T19%3A30%3A00&/), anything)
+      .returns(OpenStruct.new(code: 200, body: { items: [] }.to_json, headers: {}))
+
+    Provider::Brex.new("test_token").get_cash_transactions("cash_1", start_date: Time.new(2026, 1, 2, 1, 0, 0, "+05:30"))
   end
 
   test "raises clear error for invalid start date" do
