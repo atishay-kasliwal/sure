@@ -643,6 +643,9 @@ class EnableBankingItemsController < ApplicationController
         %i[application_id client_certificate].each do |credential|
           permitted.delete(credential) if permitted[credential].blank?
         end
+        # A connected bank belongs to its country, and reauthorizing sends both
+        # to Enable Banking. The panel's country only picks one for a new connection.
+        permitted.delete(:country_code) if @enable_banking_item.aspsp_name.present?
       end
       permitted
     end

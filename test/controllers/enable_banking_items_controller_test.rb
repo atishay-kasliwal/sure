@@ -176,6 +176,26 @@ class EnableBankingItemsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Renamed Connection", @item.reload.name
   end
 
+  test "an update keeps the country of a connection that already has a bank" do
+    @item.update!(aspsp_name: "Test Bank", session_id: "session_123")
+
+    patch enable_banking_item_url(@item),
+          params: { enable_banking_item: { country_code: "AT" } },
+          as: :turbo_stream
+
+    assert_turbo_stream action: "replace", target: "enable_banking-providers-panel"
+    assert_equal "DE", @item.reload.country_code
+  end
+
+  test "an update sets the country of a connection with no bank yet" do
+    patch enable_banking_item_url(@item),
+          params: { enable_banking_item: { country_code: "AT" } },
+          as: :turbo_stream
+
+    assert_turbo_stream action: "replace", target: "enable_banking-providers-panel"
+    assert_equal "AT", @item.reload.country_code
+  end
+
   # The panel never sends a stored certificate back to the browser, so a save
   # that leaves the field blank must keep the one already stored.
   test "an update with a blank certificate keeps the stored one" do
